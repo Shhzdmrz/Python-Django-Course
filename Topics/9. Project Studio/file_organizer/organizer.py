@@ -1,93 +1,110 @@
-"""File Automation Script: sort a folder's files into subfolders by type.
-
-Safe by default: shows a plan (dry run) and changes nothing unless you pass --apply.
-
-Usage:
-    python make_mess.py                         # create a test folder first
-    python organizer.py Downloads_test          # dry run
-    python organizer.py Downloads_test --apply  # really move files
-"""
+# =============================================================
+# File Organizer, FINAL: the same steps, now wrapped in functions
+# Safe by default: it only SHOWS the plan. Add --apply to really move files.
+#
+# Run:
+#   python make_mess.py                         -> make a test folder
+#   python organizer.py Downloads_test          -> dry run (nothing changes)
+#   python organizer.py Downloads_test --apply  -> really move the files
+# =============================================================
 import argparse
 import logging
+import os
 import shutil
-import sys
-from pathlib import Path
 
-from categories import CATEGORIES, OTHER
-
-
-class Organizer:
-    def __init__(self, folder):
-        self.folder = Path(folder)
-
-    @staticmethod
-    def category_for(path):
-        ext = path.suffix.lower()
-        for name, exts in CATEGORIES.items():
-            if ext in exts:
-                return name
-        return OTHER
-
-    def plan(self):
-        """List of (file, category) for every file directly inside the folder."""
-        return [(f, self.category_for(f)) for f in sorted(self.folder.iterdir()) if f.is_file()]
-
-    @staticmethod
-    def free_name(target):
-        """cv.pdf exists? Use cv_1.pdf, then cv_2.pdf ..."""
-        if not target.exists():
-            return target
-        n = 1
-        while True:
-            candidate = target.with_name(f"{target.stem}_{n}{target.suffix}")
-            if not candidate.exists():
-                return candidate
-            n += 1
-
-    def run(self, apply=False):
-        moves = self.plan()
-        counts = {}
-        for f, cat in moves:
-            dest_dir = self.folder / cat
-            dest = self.free_name(dest_dir / f.name)
-            counts[cat] = counts.get(cat, 0) + 1
-            if apply:
-                dest_dir.mkdir(exist_ok=True)
-                shutil.move(str(f), str(dest))
-                logging.info("Moved %s -> %s", f.name, dest.relative_to(self.folder))
-                print(f"  moved  {f.name:<16}-> {cat}/{dest.name}")
-            else:
-                print(f"  plan   {f.name:<16}-> {cat}/")
-        return counts
+IMAGES = [".jpg", ".jpeg", ".png", ".gif", ".svg"]
+DOCUMENTS = [".pdf", ".docx", ".xlsx", ".txt", ".csv"]
+CODE = [".py", ".html", ".css", ".js"]
 
 
-def main(argv=None):
-    p = argparse.ArgumentParser(description="Sort files into folders by type")
-    p.add_argument("folder", help="folder to organise")
-    p.add_argument("--apply", action="store_true", help="really move files (default is a dry run)")
-    p.add_argument("--log", default="organizer.log", help="log file")
-    args = p.parse_args(argv)
+def pick_category(file_name):
+    """Return the folder name for a file: Images, Documents, Code or Other."""
+    name_parts = os.path.splitext(file_name)
+    ending = name_parts[1]
+    lower_ending = ending.lower()
 
-    logging.basicConfig(filename=args.log, level=logging.INFO,
-                        format="%(asctime)s %(levelname)s %(message)s")
-    org = Organizer(args.folder)
-    if not org.folder.is_dir():
-        print(f"Folder not found: {org.folder}")
-        return 1
+    if lower_ending in IMAGES:
+        return "Images"
+    if lower_ending in DOCUMENTS:
+        return "Documents"
+    if lower_ending in CODE:
+        return "Code"
+    return "Other"
 
-    print("Moving files:" if args.apply else "Dry run (nothing will change):")
-    counts = org.run(apply=args.apply)
-    if not counts:
-        print("Nothing to organise.")
-        return 0
-    summary = "  ".join(f"{cat}: {n}" for cat, n in counts.items())
-    print(("Done. " if args.apply else "Would move: ") + summary)
-    if not args.apply:
-        print("Run again with --apply to move the files.")
+
+def free_name(category_folder, file_name):
+    """cv.pdf already there? Return cv_1.pdf, then cv_2.pdf ..."""
+    name_parts = os.path.splitext(file_name)
+    stem = name_parts[0]
+    ending = name_parts[1]
+
+    new_name = file_name
+    number = 1
+    path = os.path.join(category_folder, new_name)
+    while os.path.exists(path):
+        new_name = stem + "_" + str(number) + ending
+        number = number + 1
+        path = os.path.join(category_folder, new_name)
+
+    return new_name
+
+
+def organize(folder, apply):
+    """Go through every file. Move it only if apply is True. Return the counts."""
+    counts = {"Images": 0, "Documents": 0, "Code": 0, "Other": 0}
+
+    names = os.listdir(folder)
+    names.sort()
+
+    for name in names:
+        file_path = os.path.join(folder, name)
+        if os.path.isdir(file_path):
+            continue
+
+        category = pick_category(name)
+        counts[category] = counts[category] + 1
+
+        if not apply:
+            print("  plan ", name, "->", category)
+            continue
+
+        category_folder = os.path.join(folder, category)
+        os.makedirs(category_folder, exist_ok=True)
+
+        new_name = free_name(category_folder, name)
+        new_path = os.path.join(category_folder, new_name)
+        shutil.move(file_path, new_path)
+
+        logging.info("Moved %s to %s", name, new_path)
+        print("  moved", name, "->", category + "/" + new_name)
+
+    return counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Sort files into folders by type")
+    parser.add_argument("folder", help="the folder to tidy up")
+    parser.add_argument("--apply", action="store_true", help="really move the files")
+    options = parser.parse_args()
+
+    if not os.path.isdir(options.folder):
+        print("Folder not found:", options.folder)
+        return
+
+    logging.basicConfig(filename="organizer.log", level=logging.INFO,
+                        format="%(asctime)s %(message)s")
+
+    if options.apply:
+        print("Moving files:")
     else:
-        logging.info("Summary: %s", summary)
-    return 0
+        print("Dry run, nothing will change:")
+
+    counts = organize(options.folder, options.apply)
+    print("Summary:", counts)
+
+    if not options.apply:
+        print("Happy with the plan? Run again with --apply")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

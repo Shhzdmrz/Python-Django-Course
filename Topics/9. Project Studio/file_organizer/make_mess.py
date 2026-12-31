@@ -1,16 +1,22 @@
-# Creates a messy test folder for the file organizer exercise.
-# Run:  python make_mess.py   ->  creates Downloads_test/ with 12 files
-from pathlib import Path
+# =============================================================
+# Makes a messy test folder so we never practise on real files.
+# Run:  python make_mess.py   ->  creates Downloads_test with 12 files
+# =============================================================
+import os
 
-FILES = [
-    "holiday.jpg", "selfie.PNG", "logo.svg", "banner.gif",          # 4 images
-    "cv.pdf", "notes.docx", "budget.xlsx", "readme.txt",            # 4 documents
-    "app.py", "index.html",                                         # 2 code
-    "notes.xyz", "archive.bin",                                     # 2 other
+file_names = [
+    "holiday.jpg", "selfie.PNG", "logo.svg", "banner.gif",
+    "cv.pdf", "notes.docx", "budget.xlsx", "readme.txt",
+    "app.py", "index.html",
+    "notes.xyz", "archive.bin",
 ]
 
-folder = Path("Downloads_test")
-folder.mkdir(exist_ok=True)
-for name in FILES:
-    (folder / name).write_text(f"sample content for {name}\n")
-print(f"Created {len(FILES)} files in {folder}/")
+os.makedirs("Downloads_test", exist_ok=True)
+
+for name in file_names:
+    file_path = os.path.join("Downloads_test", name)
+    new_file = open(file_path, "w")
+    new_file.write("sample content for " + name)
+    new_file.close()
+
+print("Created", len(file_names), "files in Downloads_test")

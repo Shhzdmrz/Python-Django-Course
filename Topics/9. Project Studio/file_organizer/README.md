@@ -1,21 +1,22 @@
-# File Automation Script
+# File Organizer
 
-Sorts the files in a folder into `Images`, `Documents`, `Code`, `Archives` and `Other`.
-Safe by default: it shows the plan and changes nothing until you add `--apply`.
+Tidies a messy folder: moves every file into Images, Documents, Code or Other.
+Safe by default: it only shows the plan until you add --apply.
 
-## Usage
+## Run
+```bash
+python make_mess.py                          # makes Downloads_test with 12 files
+python organizer.py Downloads_test           # dry run, nothing changes
+python organizer.py Downloads_test --apply   # really move them
 ```
-python make_mess.py                          # create a test folder with 12 files
-python organizer.py Downloads_test           # dry run: see the plan
-python organizer.py Downloads_test --apply   # move the files
-```
-Every move is logged to `organizer.log`. If a file with the same name already exists
-in the target folder, the new one is saved as `name_1.ext` instead of overwriting.
 
-## Customise
-Edit `categories.py` to add folders or extensions.
+- Never overwrites: a second cv.pdf becomes cv_1.pdf
+- Every move is written to organizer.log
 
-## What I learned
-- `pathlib` and `shutil` for working with files safely
-- Dry runs, logging and never deleting
-- `argparse` for real command-line options
+## Files
+| File | What it is |
+|---|---|
+| make_mess.py | makes a test folder, so we never practise on real files |
+| step1_plan.py | only prints where each file would go |
+| step2_move.py | really moves files, safely, with a log |
+| organizer.py | the final version: same steps as functions, with --apply |

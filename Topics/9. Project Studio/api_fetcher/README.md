@@ -1,29 +1,26 @@
 # API Data Fetcher
 
-Fetches users from [JSONPlaceholder](https://jsonplaceholder.typicode.com), flattens the nested JSON,
-and saves clean JSON, CSV and (optionally) an Excel summary.
+Gets 10 users from a free practice API (jsonplaceholder.typicode.com), keeps the useful
+parts (name, email, city, company) and saves them as JSON, CSV and an Excel report.
 
 ## Setup
-```
-py -m venv venv
-venv\Scripts\activate
+```bash
+python -m venv venv
+venv\Scripts\activate          # Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
-```
-python main.py                    # all users -> data/
-python main.py --limit 5 --excel  # 5 users + Excel summary
-python main.py --help
+## Run
+```bash
+python main.py                 # JSON + CSV in the data folder
+python main.py --limit 5       # only 5 users
+python main.py --excel         # also data/users_report.xlsx
 ```
 
-## Project structure
-- `main.py` command-line options and the main flow
-- `client.py` `APIClient` class with timeouts and a `@retry` decorator
-- `storage.py` save to JSON and CSV
-- `report.py` pandas Excel summary
-
-## What I learned
-- Flattening nested JSON into rows
-- Handling timeouts and connection errors without crashing
-- Writing a retry decorator
+## Files
+| File | What it is |
+|---|---|
+| step1_simple.py | the whole idea as one plain script |
+| step2_safe.py | same, but handles no internet, slow API and errors |
+| step3_excel.py | reads the CSV with pandas and makes the Excel report |
+| main.py | the final version: same steps as functions, with options |
