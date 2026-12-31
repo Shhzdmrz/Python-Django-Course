@@ -31,7 +31,19 @@
 # 6. Save the per-city summary to sales_summary.xlsx
 # Bonus: which city bought the most laptops?
 #
-# TODO: write your code here
+import pandas as pd
+
+def get_sales():
+    dataframe = pd.read_csv("sales.csv")
+    dataframe["total"] = dataframe["qty"] * dataframe["price"]
+    return dataframe
+
+def get_analysis():
+    df = get_sales()
+    total_revenue = df["total"].sum()
+    print(f'Total revenue: Rs {total_revenue}')
+    pass
+
 
 
 # -------------------------------------------------------------
